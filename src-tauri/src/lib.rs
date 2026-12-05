@@ -1,50 +1,58 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
+// Finnish Telex conversion mappings
+const FINNISH_TELEX_MAP: &[(&str, &str)] = &[
+    ("aw", "ä"),
+    ("ow", "ö"),
+    ("oo", "å"),
+    ("AW", "Ä"),
+    ("OW", "Ö"),
+    ("OO", "Å"),
+];
 
-#[derive(Debug, serde::Serialize, serde::Deserialize)]
-struct Note {
-    id: u64,
-    title: String,
-    content: String,
+/// Convert Finnish Telex patterns in text
+pub fn convert_finnish_telex(text: &str) -> String {
+    let mut result = String::new();
+    let mut i = 0;
+    
+    while i < text.len() {
+        let current = text.as_bytes()[i] as char;
+        
+        // Check for Finnish Telex combinations (2-character sequences)
+        if i + 1 < text.len() {
+            let next = text.as_bytes()[i + 1] as char;
+            let pair = format!("{}{}", current.to_lowercase(), next.to_lowercase());
+            
+            if let Some((_, replacement)) = FINNISH_TELEX_MAP.iter().find(|(p, _)| p == &pair) {
+                // Check case of the first character to determine output case
+                if current.is_ascii_uppercase() && next.is_ascii_uppercase() {
+                    result.push_str("Å"); // Å for OO uppercase
+                } else if current.is_ascii_uppercase() {
+                    result.push_str("Ä"); // AW uppercase
+                } else if next.is_ascii_uppercase() {
+                    result.push_str("Ö"); // OW with mixed case
+                } else {
+                    result.push(replacement.chars().next().unwrap());
+                }
+                i += 2;
+                continue;
+            }
+        }
+        
+        // Regular character (no conversion)
+        result.push(current);
+        i += 1;
+    }
+    
+    result
 }
 
-#[tauri::command]
-fn greet(name: &str) -> String {
-    let env_value = std::env::var("ENV").unwrap_or_else(|_| "not set".to_string());
-
-    format!("Hello, {}! You've been greeted from Rust! [backendEnv: {}]", name, env_value)
+/// Check if a character pair is a Finnish Telex pattern
+pub fn is_finnish_telex_pair(first: char, second: char) -> bool {
+    let pair = format!("{}{}", first.to_lowercase(), second.to_lowercase());
+    FINNISH_TELEX_MAP.iter().any(|(p, _)| p == &pair)
 }
 
-#[tauri::command]
-fn create_note(_title: String, _content: String) -> Result<u64, String> {
-    // Notes are stored in frontend localStorage for simplicity
-    // This is a placeholder to satisfy the API contract
-    Ok(0)
-}
-
-#[tauri::command]
-fn get_notes() -> Result<Vec<Note>, String> {
-    // Notes are stored in frontend localStorage for simplicity
-    // Return empty vector - frontend manages state
-    Ok(Vec::new())
-}
-
-#[tauri::command]
-fn update_note(_id: u64, _title: String, _content: String) -> Result<(), String> {
-    // Notes are stored in frontend localStorage for simplicity
-    Ok(())
-}
-
-#[tauri::command]
-fn delete_note(_id: u64) -> Result<(), String> {
-    // Notes are stored in frontend localStorage for simplicity
-    Ok(())
-}
-
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, create_note, get_notes, update_note, delete_note])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+/// Get the replacement for a Finnish Telex pattern
+pub fn get_finnish_telex_replacement(first: char, second: char) -> Option<char> {
+    let pair = format!("{}{}", first.to_lowercase(), second.to_lowercase());
+    FINNISH_TELEX_MAP.iter().find(|(p, _)| p == &pair).map(|(_, r)| r.chars().next().unwrap())
 }

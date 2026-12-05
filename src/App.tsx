@@ -1,156 +1,123 @@
-import { useState, useEffect } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import { useState } from 'react'
+import './App.css'
 
-interface Note {
-  id: string;
-  title: string;
-  content: string;
+// Finnish Telex conversion mappings
+const FINNISH_TELEX_MAP: Record<string, string> = {
+  // AW -> Ä (lowercase)
+  'aw': 'ä',
+  // OW -> Ö (lowercase)  
+  'ow': 'ö',
+  // OO -> Å (lowercase)
+  'oo': 'å',
+  // AW -> Ä (uppercase)
+  'AW': 'Ä',
+  // OW -> Ö (uppercase)
+  'OW': 'Ö',
+  // OO -> Å (uppercase)
+  'OO': 'Å',
 }
 
-type Tab = "home" | "notes";
+function convertFinnishTelex(text: string): string {
+  let result = ''
+  let i = 0
+  
+  while (i < text.length) {
+    const current = text[i]
+    
+    // Check for Finnish Telex combinations (2-character sequences)
+    if (i + 1 < text.length) {
+      const next = text[i + 1]
+      const pair = current.toLowerCase() + next.toLowerCase()
+      
+      if (pair in FINNISH_TELEX_MAP) {
+        // Check case of the first character to determine output case
+        if (current === current.toUpperCase()) {
+          result += FINNISH_TELEX_MAP[current.toUpperCase() + next.toUpperCase()]
+        } else {
+          result += FINNISH_TELEX_MAP[pair]
+        }
+        i += 2
+        continue
+      }
+    }
+    
+    // Regular character (no conversion)
+    result += current
+    i++
+  }
+  
+  return result
+}
 
 function App() {
-  const [activeTab, setActiveTab] = useState<Tab>("home");
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
-  
-  // Notes state - using localStorage for persistence
-  const [notes, setNotes] = useState<Note[]>(() => {
-    try {
-      const saved = localStorage.getItem("sticky-notes");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
+  const [input, setInput] = useState('')
+  const [output, setOutput] = useState('')
+  const [history, setHistory] = useState<Array<{ input: string; output: string }>>([])
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newValue = e.target.value
+    
+    // Convert Finnish Telex patterns
+    const converted = convertFinnishTelex(newValue)
+    
+    setInput(newValue)
+    setOutput(converted)
+    
+    // Add to history if changed
+    if (newValue !== output) {
+      setHistory(prev => [...prev.slice(-49), { input: newValue, output: converted }])
     }
-  });
-
-  // Save notes to localStorage whenever they change
-  useEffect(() => {
-    localStorage.setItem("sticky-notes", JSON.stringify(notes));
-  }, [notes]);
-
-  const addNote = () => {
-    const newNote: Note = {
-      id: Date.now().toString(),
-      title: "New Note",
-      content: "",
-    };
-    setNotes([newNote, ...notes]);
-  };
-
-  const updateNote = (id: string, field: keyof Note, value: string) => {
-    setNotes(notes.map(note => 
-      note.id === id ? { ...note, [field]: value } : note
-    ));
-  };
-
-  const deleteNote = (id: string) => {
-    setNotes(notes.filter(note => note.id !== id));
-  };
-
-  async function greet() {
-    setGreetMsg(await invoke("greet", { name }));
   }
 
   return (
-    <main className="container">
-      {/* Tab Navigation */}
-      <div className="tabs">
-        <button 
-          className={activeTab === "home" ? "tab active" : "tab"}
-          onClick={() => setActiveTab("home")}
-        >
-          Home
-        </button>
-        <button 
-          className={activeTab === "notes" ? "tab active" : "tab"}
-          onClick={() => setActiveTab("notes")}
-        >
-          Notes App
-        </button>
+    <div className="app">
+      <h1>Finnish Telex Input</h1>
+      
+      <div className="input-section">
+        <label htmlFor="input-text">Type here (use AW for Ä, OW for Ö, OO for Å):</label>
+        <textarea
+          id="input-text"
+          value={input}
+          onChange={handleInputChange}
+          placeholder="Type your text here..."
+          rows={10}
+          className="input-textarea"
+        />
       </div>
 
-      {/* Home Tab */}
-      {activeTab === "home" && (
-        <div className="content">
-          <h1>Welcome to Tauri + React</h1>
+      <div className="output-section">
+        <label htmlFor="output-text">Converted output:</label>
+        <textarea
+          id="output-text"
+          value={output}
+          readOnly
+          placeholder="Converted text will appear here..."
+          rows={10}
+          className="output-textarea"
+        />
+      </div>
 
-          <div className="row">
-            <a href="https://vite.dev" target="_blank">
-              <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-            </a>
-            <a href="https://tauri.app" target="_blank">
-              <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-            </a>
-            <a href="https://react.dev" target="_blank">
-              <img src={reactLogo} className="logo react" alt="React logo" />
-            </a>
+      <div className="history-section">
+        <h2>Conversion History</h2>
+        {history.map((item, index) => (
+          <div key={index} className="history-item">
+            <span className="history-input">{item.input}</span>
+            <span className="arrow">→</span>
+            <span className="history-output">{item.output}</span>
           </div>
-          <p>Click on the Tauri, Vite, and React logos to learn more.</p>
+        ))}
+      </div>
 
-          <form
-            className="row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              greet();
-            }}
-          >
-            <input
-              id="greet-input"
-              onChange={(e) => setName(e.currentTarget.value)}
-              placeholder="Enter a name..."
-            />
-            <button type="submit">Greet</button>
-          </form>
-          <p>{greetMsg}</p>
-        </div>
-      )}
-
-      {/* Notes App Tab */}
-      {activeTab === "notes" && (
-        <div className="content notes-app">
-          <h1>Sticky Notes</h1>
-          
-          <button className="add-note-btn" onClick={addNote}>
-            + Add New Note
-          </button>
-
-          <div className="notes-grid">
-            {notes.map(note => (
-              <div key={note.id} className="note-card">
-                <input
-                  type="text"
-                  value={note.title}
-                  onChange={(e) => updateNote(note.id, "title", e.target.value)}
-                  placeholder="Note title..."
-                  className="note-title"
-                />
-                <textarea
-                  value={note.content}
-                  onChange={(e) => updateNote(note.id, "content", e.target.value)}
-                  placeholder="Write your note here..."
-                  className="note-content"
-                  rows={4}
-                />
-                <button 
-                  className="delete-note-btn"
-                  onClick={() => deleteNote(note.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            ))}
-          </div>
-
-          {notes.length === 0 && (
-            <p className="empty-state">No notes yet. Click "Add New Note" to create one!</p>
-          )}
-        </div>
-      )}
-    </main>
-  );
+      <div className="info-section">
+        <h3>How to use:</h3>
+        <ul>
+          <li>Type <code>AW</code> anywhere → becomes <code>Ä</code></li>
+          <li>Type <code>OW</code> anywhere → becomes <code>Ö</code></li>
+          <li>Type <code>OO</code> anywhere → becomes <code>Å</code></li>
+        </ul>
+      </div>
+    </div>
+  )
 }
 
-export default App;
+export default App
