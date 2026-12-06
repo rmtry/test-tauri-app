@@ -9,7 +9,15 @@ interface Note {
   content: string;
 }
 
-type Tab = "home" | "notes";
+type Tab = "home" | "notes" | "usb-devices";
+
+interface UsbDevice {
+  vendor_id: number;
+  product_id: number;
+  manufacturer?: string;
+  product_name?: string;
+  serial_number?: string;
+}
 
 function App() {
   const [activeTab, setActiveTab] = useState<Tab>("home");
@@ -30,6 +38,74 @@ function App() {
   useEffect(() => {
     localStorage.setItem("sticky-notes", JSON.stringify(notes));
   }, [notes]);
+
+  // USB devices state
+  const [usbDevices, setUsbDevices] = useState<UsbDevice[]>([]);
+  const [lastAddedDevice, setLastAddedDevice] = useState<UsbDevice | null>(null);
+  const [lastRemovedDevice, setLastRemovedDevice] = useState<UsbDevice | null>(null);
+
+  // Load initial USB devices on mount
+  useEffect(() => {
+    async function loadDevices() {
+      try {
+        const devices = await invoke<UsbDevice[]>("list_usb_devices");
+        setUsbDevices(devices);
+      } catch (error) {
+        console.error("Failed to list USB devices:", error);
+      }
+    }
+    loadDevices();
+  }, []);
+
+  // Listen for device added events
+  useEffect(() => {
+    const handleDeviceAdded = async () => {
+      try {
+        const newDevices = await invoke<UsbDevice[]>("on_device_added");
+        setUsbDevices(prev => [...prev, ...newDevices]);
+        
+        // Find the newly added device (the last one)
+        if (newDevices.length > 0) {
+          setLastAddedDevice(newDevices[newDevices.length - 1]);
+        }
+      } catch (error) {
+        console.error("Failed to handle device added:", error);
+      }
+    };
+
+    const handleDeviceRemoved = async () => {
+      try {
+        const remainingDevices = await invoke<UsbDevice[]>("on_device_removed");
+        
+        // Find which device was removed by comparing with current devices
+        const currentDeviceIds = new Set(usbDevices.map(d => `${d.vendor_id}:${d.product_id}`));
+        const removedDevices: UsbDevice[] = [];
+        
+        for (const device of usbDevices) {
+          if (!currentDeviceIds.has(`${device.vendor_id}:${device.product_id}`)) {
+            removedDevices.push(device);
+          }
+        }
+        
+        setUsbDevices(remainingDevices);
+        
+        // Set the last removed device
+        if (removedDevices.length > 0) {
+          setLastRemovedDevice(removedDevices[removedDevices.length - 1]);
+        }
+      } catch (error) {
+        console.error("Failed to handle device removed:", error);
+      }
+    };
+
+    // Subscribe to USB events
+    invoke<void>("on_device_added").then(handleDeviceAdded).catch(console.error);
+    invoke<void>("on_device_removed").then(handleDeviceRemoved).catch(console.error);
+
+    return () => {
+      // Cleanup is not needed as we're using invoke which doesn't create subscriptions
+    };
+  }, [usbDevices]);
 
   const addNote = () => {
     const newNote: Note = {
@@ -69,6 +145,12 @@ function App() {
           onClick={() => setActiveTab("notes")}
         >
           Notes App
+        </button>
+        <button 
+          className={activeTab === "usb-devices" ? "tab active" : "tab"}
+          onClick={() => setActiveTab("usb-devices")}
+        >
+          USB Devices
         </button>
       </div>
 
@@ -147,6 +229,80 @@ function App() {
           {notes.length === 0 && (
             <p className="empty-state">No notes yet. Click "Add New Note" to create one!</p>
           )}
+        </div>
+      )}
+
+      {/* USB Devices Tab */}
+      {activeTab === "usb-devices" && (
+        <div className="content usb-devices-app">
+          <h1>USB Device Monitor</h1>
+          
+          <div className="usb-monitor-container">
+            {/* Current Connected Devices */}
+            <div className="usb-section">
+              <h2>Current Connected Devices ({usbDevices.length})</h2>
+              <div className="usb-device-list">
+                {usbDevices.map((device, index) => (
+                  <div key={index} className="usb-device-item">
+                    <span className="usb-vendor-id">VID: 0x{device.vendor_id.toString(16).toUpperCase().padStart(4, '0')}</span>
+                    <span className="usb-product-id">PID: 0x{device.product_id.toString(16).toUpperCase().padStart(4, '0')}</span>
+                    {device.manufacturer && (
+                      <span className="usb-manufacturer">Manufacturer: {device.manufacturer}</span>
+                    )}
+                    {device.product_name && (
+                      <span className="usb-product-name">Product: {device.product_name}</span>
+                    )}
+                    {device.serial_number && (
+                      <span className="usb-serial-number">Serial: {device.serial_number}</span>
+                    )}
+                  </div>
+                ))}
+                {usbDevices.length === 0 && (
+                  <p className="empty-state">No USB devices connected.</p>
+                )}
+              </div>
+            </div>
+
+            {/* Device Just Added */}
+            {lastAddedDevice && (
+              <div className="usb-section usb-added-section">
+                <h2>🎉 Device Just Added</h2>
+                <div className="usb-device-item added-highlight">
+                  <span className="usb-vendor-id">VID: 0x{lastAddedDevice.vendor_id.toString(16).toUpperCase().padStart(4, '0')}</span>
+                  <span className="usb-product-id">PID: 0x{lastAddedDevice.product_id.toString(16).toUpperCase().padStart(4, '0')}</span>
+                  {lastAddedDevice.manufacturer && (
+                    <span className="usb-manufacturer">Manufacturer: {lastAddedDevice.manufacturer}</span>
+                  )}
+                  {lastAddedDevice.product_name && (
+                    <span className="usb-product-name">Product: {lastAddedDevice.product_name}</span>
+                  )}
+                  {lastAddedDevice.serial_number && (
+                    <span className="usb-serial-number">Serial: {lastAddedDevice.serial_number}</span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Device Just Removed */}
+            {lastRemovedDevice && (
+              <div className="usb-section usb-removed-section">
+                <h2>⚠️ Device Just Removed</h2>
+                <div className="usb-device-item removed-highlight">
+                  <span className="usb-vendor-id">VID: 0x{lastRemovedDevice.vendor_id.toString(16).toUpperCase().padStart(4, '0')}</span>
+                  <span className="usb-product-id">PID: 0x{lastRemovedDevice.product_id.toString(16).toUpperCase().padStart(4, '0')}</span>
+                  {lastRemovedDevice.manufacturer && (
+                    <span className="usb-manufacturer">Manufacturer: {lastRemovedDevice.manufacturer}</span>
+                  )}
+                  {lastRemovedDevice.product_name && (
+                    <span className="usb-product-name">Product: {lastRemovedDevice.product_name}</span>
+                  )}
+                  {lastRemovedDevice.serial_number && (
+                    <span className="usb-serial-number">Serial: {lastRemovedDevice.serial_number}</span>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </main>

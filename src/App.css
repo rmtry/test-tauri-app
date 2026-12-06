@@ -192,6 +192,104 @@ h1 {
   margin-top: 2rem;
 }
 
+/* USB Devices Styles */
+.usb-devices-app {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.usb-monitor-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.usb-section {
+  background-color: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  padding: 1.5rem;
+}
+
+.usb-device-list {
+  max-height: 400px;
+  overflow-y: auto;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 0.5rem;
+}
+
+.usb-device-item {
+  background-color: #f9f9f9;
+  border-left: 4px solid #396cd8;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.usb-vendor-id,
+.usb-product-id,
+.usb-manufacturer,
+.usb-product-name,
+.usb-serial-number {
+  font-size: 0.9em;
+  color: #555;
+}
+
+.usb-vendor-id::before {
+  content: "VID: ";
+  font-weight: 600;
+  color: #333;
+}
+
+.usb-product-id::before {
+  content: "PID: ";
+  font-weight: 600;
+  color: #333;
+}
+
+.usb-manufacturer::before {
+  content: "Manufacturer: ";
+  font-weight: 600;
+  color: #333;
+}
+
+.usb-product-name::before {
+  content: "Product: ";
+  font-weight: 600;
+  color: #333;
+}
+
+.usb-serial-number::before {
+  content: "Serial: ";
+  font-weight: 600;
+  color: #333;
+}
+
+/* Device just added - highlighted with green */
+.usb-added-section {
+  border-left: 4px solid #4caf50;
+}
+
+.added-highlight {
+  background-color: #e8f5e9;
+  border-left: 4px solid #4caf50;
+}
+
+/* Device just removed - highlighted with red */
+.usb-removed-section {
+  border-left: 4px solid #ff5252;
+}
+
+.removed-highlight {
+  background-color: #ffebee;
+  border-left: 4px solid #ff5252;
+}
+
 /* Dark mode support */
 @media (prefers-color-scheme: dark) {
   :root {
@@ -235,5 +333,60 @@ h1 {
   
   .delete-note-btn {
     background-color: #ff5252;
+  }
+
+  /* USB devices dark mode */
+  .usb-devices-app {
+    background-color: #1e1e1e;
+  }
+
+  .usb-section {
+    background-color: #2a2a2a;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  }
+
+  .usb-device-list {
+    border-color: #404040;
+  }
+
+  .usb-device-item {
+    background-color: #252525;
+    border-left-color: #396cd8;
+  }
+
+  .usb-vendor-id::before,
+  .usb-product-id::before,
+  .usb-manufacturer::before,
+  .usb-product-name::before,
+  .usb-serial-number::before {
+    color: #e0e0e0;
+  }
+
+  .usb-vendor-id,
+  .usb-product-id,
+  .usb-manufacturer,
+  .usb-product-name,
+  .usb-serial-number {
+    color: #aaa;
+  }
+
+  /* Device just added dark mode */
+  .usb-added-section {
+    border-left-color: #66bb6a;
+  }
+
+  .added-highlight {
+    background-color: #1b3325;
+    border-left-color: #66bb6a;
+  }
+
+  /* Device just removed dark mode */
+  .usb-removed-section {
+    border-left-color: #ef5350;
+  }
+
+  .removed-highlight {
+    background-color: #3e1f1f;
+    border-left-color: #ef5350;
   }
 }
