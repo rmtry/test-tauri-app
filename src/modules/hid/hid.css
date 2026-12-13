@@ -1,0 +1,44 @@
+.hid-app {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.hid-actions {
+  gap: 0.5rem;
+}
+
+.hid-hint {
+  color: #888;
+  font-size: 0.9em;
+}
+
+.hid-log {
+  list-style: none;
+  padding: 0;
+  text-align: left;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85em;
+}
+
+.hid-log li {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid #8883;
+  word-break: break-all;
+}
+
+.hid-log-time {
+  color: #888;
+}
+
+.hid-log-connected {
+  color: #2e7d32;
+}
+
+.hid-log-disconnected {
+  color: #c62828;
+}
+
+.hid-log-error {
+  color: #ff5252;
+}
