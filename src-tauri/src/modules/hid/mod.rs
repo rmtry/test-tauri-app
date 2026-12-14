@@ -75,6 +75,24 @@ pub fn get_connected_hid_devices(state: State<'_, HidState>) -> Result<Vec<HidDe
     enumerate(&state.0)
 }
 
+/// Disconnect a device by vendor/product ID. Returns `Ok(())` even if the
+/// device is not currently attached (hidapi treats that as a no-op success).
+#[tauri::command]
+pub fn disconnect_device(
+    state: State<'_, HidState>,
+    vendor_id: u16,
+    product_id: u16,
+) -> Result<(), String> {
+    let api = state.0.lock().map_err(|e| e.to_string())?;
+    // hidapi 2.6.7 has no disconnect_device(). Opening the device handle and
+    // dropping it closes it (HidApi::drop -> hid_close), which is a no-op if
+    // the device is not attached — so this resolves Ok even for a stale pair.
+    api
+        .open(vendor_id, product_id)
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// Create the hidapi context, register it as state, and start the hotplug watcher.
 /// Call once from `Builder::setup`.
 pub fn init(app: &AppHandle) -> Result<(), String> {

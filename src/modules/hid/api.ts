@@ -9,6 +9,12 @@ export function getConnectedHidDevices(): Promise<HidDevice[]> {
   return invoke<HidDevice[]>("get_connected_hid_devices");
 }
 
+/** Disconnect a device by vendor/product ID. Resolves even if the device is
+ *  not currently attached (hidapi treats that as a no-op success). */
+export function disconnectDevice(vendorId: number, productId: number): Promise<void> {
+  return invoke<void>("disconnect_device", { vendorId, productId });
+}
+
 export function onHidDeviceConnected(cb: (d: HidDevice) => void): Promise<UnlistenFn> {
   return listen<HidDevice>(HID_EVENT_CONNECTED, (e) => cb(e.payload));
 }

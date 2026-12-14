@@ -16,6 +16,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             greet::greet,
             hid::get_connected_hid_devices,
+            hid::disconnect_device,
             notes::create_note,
             notes::get_notes,
             notes::update_note,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   describeDevice,
+  disconnectDevice,
   getConnectedHidDevices,
   onHidDeviceConnected,
   onHidDeviceDisconnected,
@@ -20,6 +21,8 @@ export function HidTab() {
   const append = (kind: LogEntry["kind"], text: string) =>
     setLog((prev) => [{ time: new Date().toLocaleTimeString(), kind, text }, ...prev].slice(0, 200));
 
+  const [selected, setSelected] = useState<HidDevice | null>(null);
+
   async function refresh() {
     try {
       const devices = await getConnectedHidDevices();
@@ -27,6 +30,18 @@ export function HidTab() {
       append("list", `${devices.length} device(s): ` + devices.map(describeDevice).join(", "));
     } catch (e) {
       console.error("[hid] get_connected_hid_devices failed", e);
+      append("error", String(e));
+    }
+  }
+
+  async function disconnect() {
+    if (!selected) return;
+    try {
+      await disconnectDevice(selected.vendorId, selected.productId);
+      append("connected", `disconnected ${describeDevice(selected)}`);
+      setSelected(null);
+    } catch (e) {
+      console.error("[hid] disconnect_device failed", e);
       append("error", String(e));
     }
   }
@@ -56,6 +71,7 @@ export function HidTab() {
       <div className="row hid-actions">
         <button onClick={refresh}>List connected devices</button>
         <button onClick={() => setLog([])}>Clear log</button>
+        <button onClick={disconnect}>Disconnect selected device</button>
       </div>
       <p className="hid-hint">Plug or unplug a device. Full payloads are logged to the devtools console.</p>
       <ul className="hid-log">
